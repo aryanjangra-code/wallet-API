@@ -76,8 +76,8 @@ This is a general design idea, not a claim about frty2's systems.
 
 ## One thing I'd change
 
-TODO: Write one thing I would change after reviewing the implementation.
+With more time, I would add browser tests for the main user flows, such as creating an account, depositing money, and transferring between accounts. The current tests cover the API and wallet logic, but not a real browser session.
 
 ## How I used Codex
 
-TODO: Describe how I used Codex.
+I used Codex as a coding assistant to build the project in small steps, help write tests and documentation, and review the code for issues. I ran the tests after each stage and reviewed the changes so I could understand and explain the design choices.
