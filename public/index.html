@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f4f0">
+    <title>Paisa Wallet</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Paisa Wallet home">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>Paisa <span class="brand-light">Wallet</span></span>
+      </a>
+      <div class="connection"><span class="connection-dot"></span> Local wallet</div>
+    </header>
+
+    <main class="page-shell">
+      <section class="intro">
+        <div>
+          <p class="eyebrow">WALLET OVERVIEW</p>
+          <h1>Money, kept simple.</h1>
+          <p class="intro-copy">Create accounts, add funds, and move money between them.</p>
+        </div>
+        <div class="summary-card">
+          <span class="summary-label">TOTAL ACROSS YOUR ACCOUNTS</span>
+          <strong id="total-balance">₹0.00</strong>
+          <span id="account-count" class="summary-foot">0 accounts linked</span>
+        </div>
+      </section>
+
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+      <section class="accounts-section" aria-labelledby="accounts-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">YOUR ACCOUNTS</p>
+            <h2 id="accounts-heading">Accounts</h2>
+          </div>
+          <button id="create-account" class="button button-dark" type="button">＋ Create account</button>
+        </div>
+
+        <form id="link-form" class="link-form">
+          <label for="account-id">Already have an account?</label>
+          <div class="inline-fields">
+            <input id="account-id" name="accountId" type="text" placeholder="Paste account ID" autocomplete="off" required>
+            <button class="button button-outline" type="submit">Link account</button>
+          </div>
+        </form>
+
+        <div id="account-list" class="account-grid" aria-live="polite"></div>
+        <p id="empty-state" class="empty-state" hidden>No accounts linked yet. Create one to get started.</p>
+      </section>
+
+      <section class="actions-section" aria-labelledby="actions-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">MOVE MONEY</p>
+            <h2 id="actions-heading">Quick actions</h2>
+          </div>
+        </div>
+
+        <div class="action-grid">
+          <form id="deposit-form" class="action-card">
+            <div class="action-icon deposit-icon" aria-hidden="true">↓</div>
+            <h3>Add funds</h3>
+            <p class="card-copy">Deposit paise into an account.</p>
+            <label for="deposit-account">To account</label>
+            <select id="deposit-account" name="accountId" required></select>
+            <label for="deposit-amount">Amount <span>(paise)</span></label>
+            <input id="deposit-amount" name="amount" type="number" min="1" step="1" placeholder="e.g. 500" required>
+            <button class="button button-dark full-button" type="submit">Deposit funds <span aria-hidden="true">→</span></button>
+          </form>
+
+          <form id="transfer-form" class="action-card">
+            <div class="action-icon transfer-icon" aria-hidden="true">↗</div>
+            <h3>Transfer money</h3>
+            <p class="card-copy">Move funds between your accounts.</p>
+            <label for="transfer-from">From account</label>
+            <select id="transfer-from" name="fromAccountId" required></select>
+            <label for="transfer-to">To account</label>
+            <select id="transfer-to" name="toAccountId" required></select>
+            <label for="transfer-amount">Amount <span>(paise)</span></label>
+            <input id="transfer-amount" name="amount" type="number" min="1" step="1" placeholder="e.g. 125" required>
+            <button class="button button-dark full-button" type="submit">Send transfer <span aria-hidden="true">→</span></button>
+          </form>
+        </div>
+      </section>
+      <p class="page-note">Amounts are entered in paise. ₹1.00 = 100 paise.</p>
+    </main>
+  </body>
+</html>

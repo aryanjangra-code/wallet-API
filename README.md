@@ -2,6 +2,8 @@
 
 A small JSON API for accounts, paise deposits, and transfers. Balances and a transaction ledger are stored in SQLite.
 
+The browser interface is served by the same app at `http://localhost:3000`. It can create and link accounts, show balances, deposit, and transfer. Account IDs are saved in the current browser; the balances remain in SQLite.
+
 ## Run
 
 Requires Node.js 22.

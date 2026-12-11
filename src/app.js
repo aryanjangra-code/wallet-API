@@ -1,4 +1,5 @@
 import express from 'express';
+import { fileURLToPath } from 'node:url';
 import { createAccount, deposit, getBalance, transfer, WalletError } from './wallet.js';
 import { runIdempotent } from './idempotency.js';
 
@@ -76,6 +77,7 @@ export function createApp(db) {
     } catch (error) { next(error); }
   });
 
+  app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
   app.use((req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } }));
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
