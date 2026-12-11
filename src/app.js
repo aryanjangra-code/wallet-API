@@ -1,5 +1,6 @@
 import express from 'express';
 import { createAccount, deposit, getBalance, transfer, WalletError } from './wallet.js';
+import { runIdempotent } from './idempotency.js';
 
 function invalid(message = 'Request body must be a JSON object') {
   return new WalletError('INVALID_REQUEST', message, 400);
@@ -8,6 +9,27 @@ function invalid(message = 'Request body must be a JSON object') {
 function objectBody(req) {
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) throw invalid();
   return req.body;
+}
+
+function validateIdempotencyKey(req) {
+  const key = req.get('Idempotency-Key');
+  if (key !== undefined && (key.length < 1 || key.length > 255)) {
+    throw invalid('Idempotency-Key must contain 1 to 255 characters');
+  }
+  return key;
+}
+
+function validateAmount(amount) {
+  if (!Number.isSafeInteger(amount) || amount <= 0) throw invalid('Amount must be a positive safe integer in paise');
+}
+
+function validateAccountId(id) {
+  if (typeof id !== 'string' || id.length === 0) throw invalid('Account ids must be non-empty strings');
+}
+
+function sendPost(db, req, res, body, action) {
+  const result = runIdempotent(db, validateIdempotencyKey(req), req.method, req.path, body, action);
+  res.status(result.status).json(result.body);
 }
 
 export function createApp(db) {
@@ -19,7 +41,7 @@ export function createApp(db) {
       if (req.body !== undefined && (!req.body || typeof req.body !== 'object' || Array.isArray(req.body) || Object.keys(req.body).length > 0)) {
         throw invalid('Account creation expects an empty body');
       }
-      res.status(201).json(createAccount(db));
+      sendPost(db, req, res, {}, () => createAccount(db));
     } catch (error) { next(error); }
   });
 
@@ -30,14 +52,27 @@ export function createApp(db) {
   app.post('/accounts/:id/deposits', (req, res, next) => {
     try {
       const body = objectBody(req);
-      res.status(201).json(deposit(db, req.params.id, body.amount));
+      validateAccountId(req.params.id);
+      validateAmount(body.amount);
+      const validatedBody = { amount: body.amount };
+      sendPost(db, req, res, validatedBody, () => deposit(db, req.params.id, validatedBody.amount));
     } catch (error) { next(error); }
   });
 
   app.post('/transfers', (req, res, next) => {
     try {
       const body = objectBody(req);
-      res.status(201).json(transfer(db, body.fromAccountId, body.toAccountId, body.amount));
+      validateAccountId(body.fromAccountId);
+      validateAccountId(body.toAccountId);
+      validateAmount(body.amount);
+      const validatedBody = {
+        fromAccountId: body.fromAccountId,
+        toAccountId: body.toAccountId,
+        amount: body.amount,
+      };
+      sendPost(db, req, res, validatedBody, () => transfer(
+        db, validatedBody.fromAccountId, validatedBody.toAccountId, validatedBody.amount,
+      ));
     } catch (error) { next(error); }
   });
 
