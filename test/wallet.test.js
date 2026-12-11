@@ -93,3 +93,28 @@ test('balances survive closing and reopening the server and database', async () 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { id: account.id, balance: 825 });
 });
+
+test('invalid amounts and account references return the documented errors', async () => {
+  const { baseUrl } = await startWallet();
+  const from = await createAccount(baseUrl);
+  const to = await createAccount(baseUrl);
+
+  for (const amount of [0, -1, 1.5, '100', Number.MAX_SAFE_INTEGER + 1]) {
+    const response = await post(`${baseUrl}/accounts/${from.id}/deposits`, { amount });
+    assert.equal(response.status, 400, `amount ${String(amount)} should be rejected`);
+    assert.equal((await response.json()).error.code, 'INVALID_REQUEST');
+  }
+
+  const unknown = await post(`${baseUrl}/accounts/unknown/deposits`, { amount: 10 });
+  assert.equal(unknown.status, 404);
+  assert.equal((await unknown.json()).error.code, 'ACCOUNT_NOT_FOUND');
+
+  const sameAccount = await post(`${baseUrl}/transfers`, {
+    fromAccountId: from.id,
+    toAccountId: from.id,
+    amount: 10,
+  });
+  assert.equal(sameAccount.status, 400);
+  assert.equal((await sameAccount.json()).error.code, 'SAME_ACCOUNT');
+  assert.deepEqual(await (await fetch(`${baseUrl}/accounts/${to.id}`)).json(), { id: to.id, balance: 0 });
+});
