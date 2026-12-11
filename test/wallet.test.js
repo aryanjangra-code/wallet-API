@@ -8,15 +8,21 @@ import { createApp } from '../src/app.js';
 
 const resources = [];
 
-async function startWallet() {
-  const directory = mkdtempSync(join(tmpdir(), 'wallet-test-'));
+async function startWallet(directory = mkdtempSync(join(tmpdir(), 'wallet-test-'))) {
   const db = openDatabase(join(directory, 'test.db'));
   const server = createApp(db).listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   const address = server.address();
   const baseUrl = `http://127.0.0.1:${address.port}`;
   resources.push({ directory, db, server });
-  return { baseUrl };
+  return { baseUrl, directory, db, server };
+}
+
+async function stopWallet(wallet) {
+  const index = resources.findIndex((resource) => resource.server === wallet.server);
+  if (index !== -1) resources.splice(index, 1);
+  await new Promise((resolve) => wallet.server.close(resolve));
+  wallet.db.close();
 }
 
 afterEach(async () => {
@@ -74,4 +80,16 @@ test('refused transfer leaves both balances unchanged', async () => {
   assert.deepEqual(await transfer.json(), { error: { code: 'INSUFFICIENT_FUNDS', message: 'Insufficient funds' } });
   assert.deepEqual(await (await fetch(`${baseUrl}/accounts/${from.id}`)).json(), { id: from.id, balance: 80 });
   assert.deepEqual(await (await fetch(`${baseUrl}/accounts/${to.id}`)).json(), { id: to.id, balance: 0 });
+});
+
+test('balances survive closing and reopening the server and database', async () => {
+  const firstRun = await startWallet();
+  const account = await createAccount(firstRun.baseUrl);
+  await post(`${firstRun.baseUrl}/accounts/${account.id}/deposits`, { amount: 825 });
+  await stopWallet(firstRun);
+
+  const secondRun = await startWallet(firstRun.directory);
+  const response = await fetch(`${secondRun.baseUrl}/accounts/${account.id}`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { id: account.id, balance: 825 });
 });
